@@ -10,8 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Descomprimir proyecto
-        run: unzip -q climamdz-android.zip -d proyecto
+      - name: Descomprimir proyecto (busca el zip y la carpeta de Gradle solos)
+        run: |
+          ZIP=$(find . -name climamdz-android.zip -not -path "./proyecto/*" | head -1)
+          if [ -z "$ZIP" ]; then echo "No se encontró climamdz-android.zip en el repositorio"; ls -R | head -50; exit 1; fi
+          echo "Zip: $ZIP"
+          rm -rf proyecto
+          unzip -q "$ZIP" -d proyecto
+          SET=$(find proyecto -name settings.gradle.kts | head -1)
+          if [ -z "$SET" ]; then echo "El zip no contiene settings.gradle.kts"; find proyecto -maxdepth 3 | head -50; exit 1; fi
+          echo "ROOT=$(dirname "$SET")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,11 +28,20 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Compilar
-        working-directory: proyecto
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: |
+          cd "$ROOT"
+          gradle assembleRelease --no-daemon --stacktrace
+      - name: Preparar notas de la versión (la app lee de acá el número para avisar la actualización)
+        run: |
+          VC=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' "$ROOT/app/build.gradle.kts" | head -1)
+          VN=$(grep -oP 'versionName\s*=\s*"\K[^"]+' "$ROOT/app/build.gradle.kts" | head -1)
+          { echo "versionCode: $VC"; echo "versionName: $VN"; echo; cat "$ROOT/CAMBIOS-$VN.txt" 2>/dev/null || true; } > release-body.md
+          cat release-body.md
       - name: Publicar APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
-          name: Clima MDZ APK ${{ github.run_number }}
-          files: proyecto/app/build/outputs/apk/release/app-release.apk
+          name: TiempoMDZ APK ${{ github.run_number }}
+          body_path: release-body.md
+          make_latest: true
+          files: ${{ env.ROOT }}/app/build/outputs/apk/release/app-release.apk
