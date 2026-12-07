@@ -1,0 +1,26 @@
+TIEMPOMDZ - COMPILACION EN GITHUB SIN JAVA NI ANDROID STUDIO EN TU PC
+
+Este paquete compila un APK DEBUG de prueba usando GitHub Actions.
+GitHub instala Java 17, Android SDK y Gradle en su propio servidor.
+No requiere clima.keystore ni secretos de firma.
+
+IMPORTANTE SOBRE LA FIRMA:
+- El APK DEBUG queda firmado automáticamente por Android Gradle Plugin.
+- La clave debug la administra el entorno de compilación de GitHub.
+- Si la firma cambia entre ejecuciones, Android no permitirá instalar la nueva compilación encima de la anterior:
+  habrá que desinstalar la app anterior e instalar el APK nuevo.
+- Esta modalidad es para pruebas, no para distribución pública ni como versión final.
+- Para actualizaciones estables, hay que crear una clave release una sola vez y conservarla de forma privada.
+  No se debe generar una clave release nueva en cada compilación.
+
+COMO SUBIR:
+1. Descargá y descomprimí este ZIP.
+2. Subí al repositorio el contenido de la carpeta Climamdz-android-main
+   (incluyendo la carpeta oculta .github).
+3. Verificá que climamdz-android.zip quede en la raíz del repositorio.
+4. En GitHub abrí Actions.
+5. Elegí "Compilar APK TiempoMDZ" y presioná Run workflow.
+6. Cuando termine, abrí la ejecución y descargá el artefacto
+   "TiempoMDZ-debug-N" en la sección Artifacts.
+
+NO SUBAS claves privadas, contraseñas ni archivos keystore al repositorio.
