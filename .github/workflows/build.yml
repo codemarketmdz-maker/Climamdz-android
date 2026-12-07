@@ -27,6 +27,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Preparar firma (clave guardada en los Secrets del repositorio)
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "FALTAN los Secrets KEYSTORE_BASE64 y KEYSTORE_PASSWORD (repositorio > Settings > Secrets and variables > Actions). Mirá INSTRUCCIONES-FIRMA.txt"
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/clima.keystore"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/clima.keystore" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=clima" >> "$GITHUB_ENV"
       - name: Compilar
         run: |
           cd "$ROOT"
@@ -45,3 +58,4 @@ jobs:
           body_path: release-body.md
           make_latest: true
           files: ${{ env.ROOT }}/app/build/outputs/apk/release/app-release.apk
+
